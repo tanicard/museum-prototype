@@ -3,658 +3,975 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>My Collectible Museum — 3D Prototype</title>
+  <title>My Collectible Museum — OnCyber Style v2</title>
   <style>
     :root {
-      --bg: #0f1117;
-      --panel: rgba(20, 23, 32, 0.92);
+      --bg: #f4f3ef;
+      --panel: rgba(255, 255, 255, 0.84);
+      --panel-solid: #ffffff;
+      --surface: #f7f6f2;
+      --border: rgba(15, 23, 42, 0.10);
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-2: #0ea5e9;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
+    }
+    body.theme-dark {
+      --bg: #0b0d12;
+      --panel: rgba(17, 20, 28, 0.84);
+      --panel-solid: #141822;
+      --surface: #1b2030;
       --border: rgba(255, 255, 255, 0.12);
       --text: #f3f4f6;
       --muted: #9ca3af;
       --accent: #6366f1;
-      --accent-2: #22c55e;
-      --warn: #f59e0b;
+      --accent-2: #22d3ee;
       --danger: #ef4444;
+      --ok: #22c55e;
+      --shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
     }
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       overflow: hidden; background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      transition: background .25s ease, color .25s ease;
     }
-    #canvas-wrap { position: fixed; inset: 0; }
-    #topbar {
-      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    #canvas-wrap { position: fixed; inset: 0; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Minimal Floating Top HUD */
+    .topbar {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
       pointer-events: none;
     }
-    .bar-group {
-      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    .topbar > * { pointer-events: auto; }
+    .pill {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
       background: var(--panel); border: 1px solid var(--border);
-      backdrop-filter: blur(10px); border-radius: 12px; padding: 8px 12px;
-      pointer-events: auto;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-radius: 999px; padding: 8px 14px; box-shadow: var(--shadow);
     }
-    .brand { font-weight: 700; font-size: 14px; letter-spacing: -0.2px; }
-    .sub { font-size: 11px; color: var(--muted); }
-    button, select, input, textarea {
-      font-family: inherit; font-size: 13px; color: var(--text);
-    }
+    .brand-title { font-weight: 700; font-size: 14px; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
     .btn {
-      background: rgba(255,255,255,0.08); border: 1px solid var(--border);
-      border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 600;
-      transition: background .15s;
+      border: 1px solid var(--border); background: rgba(127, 127, 127, 0.08);
+      color: var(--text); border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: transform .12s, background .15s, border-color .15s;
+      white-space: nowrap;
     }
-    .btn:hover { background: rgba(255,255,255,0.16); }
-    .btn.primary { background: var(--accent); border-color: transparent; }
-    .btn.primary:hover { background: #4f46e5; }
-    .btn.danger { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
-    #notice-banner {
-      position: fixed; bottom: 12px; left: 12px; right: 12px; z-index: 15;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    .btn:hover { background: rgba(127, 127, 127, 0.16); }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); border-color: transparent; color: #fff; }
+    .btn-primary:hover { filter: brightness(1.08); background: var(--accent); }
+    .btn-active { background: var(--text); color: var(--bg); border-color: transparent; }
+    .btn-danger { background: rgba(220, 38, 38, 0.12); border-color: rgba(220, 38, 38, 0.35); color: var(--danger); }
+
+    /* Floating Bottom Dock (OnCyber style) */
+    .bottom-dock {
+      position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 20;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+      max-width: calc(100vw - 24px);
       background: var(--panel); border: 1px solid var(--border);
-      backdrop-filter: blur(10px); border-radius: 10px; padding: 8px 12px;
-      font-size: 12px; color: var(--muted);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-radius: 999px; padding: 7px 12px; box-shadow: var(--shadow);
     }
+    .dock-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+    .dock-note {
+      position: fixed; left: 14px; bottom: 14px; z-index: 18;
+      font-size: 11px; color: var(--muted); background: var(--panel);
+      border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px;
+      backdrop-filter: blur(10px); max-width: 260px; line-height: 1.35;
+      pointer-events: none;
+    }
+    .controls-hint {
+      position: fixed; right: 14px; bottom: 14px; z-index: 18;
+      font-size: 11px; color: var(--muted); background: var(--panel);
+      border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px;
+      backdrop-filter: blur(10px); pointer-events: none;
+    }
+
+    /* Artwork Focus Floating Bar */
+    .focus-bar {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 22;
+      display: none; align-items: center; gap: 8px;
+      background: var(--panel); border: 1px solid var(--border);
+      backdrop-filter: blur(14px); border-radius: 999px; padding: 6px 12px;
+      box-shadow: var(--shadow);
+    }
+    .focus-bar.show { display: flex; }
+    .focus-title { font-size: 12px; font-weight: 700; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Mobile Virtual Joystick */
+    .joystick-zone {
+      position: fixed; left: 18px; bottom: 72px; width: 104px; height: 104px; z-index: 21;
+      border-radius: 50%; background: var(--panel); border: 1px solid var(--border);
+      backdrop-filter: blur(10px); box-shadow: var(--shadow);
+      display: none; align-items: center; justify-content: center; touch-action: none;
+    }
+    .joystick-knob {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: var(--accent); opacity: 0.85;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+      transform: translate(0px, 0px); pointer-events: none;
+    }
+    @media (hover: none) and (pointer: coarse) {
+      .joystick-zone { display: flex; }
+      .dock-note, .controls-hint { display: none; }
+    }
+    @media (max-width: 780px) {
+      .dock-note, .controls-hint { display: none; }
+      .bottom-dock { bottom: 10px; padding: 6px 10px; }
+    }
+
+    /* 2D Gallery Overlay (Respects Light/Dark Theme) */
     #grid-view {
-      position: fixed; inset: 0; z-index: 10; overflow-y: auto;
-      padding: 76px 16px 76px; background: var(--bg); display: none;
+      position: fixed; inset: 0; z-index: 15; overflow-y: auto;
+      background: var(--bg); color: var(--text);
+      padding: 84px 20px 92px; display: none;
+      transition: background .25s ease, color .25s ease;
+    }
+    #grid-view.active { display: block; }
+    .grid-disclaimer {
+      max-width: 1120px; margin: 0 auto 14px; font-size: 12px; color: var(--muted);
+      background: var(--panel-solid); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 14px;
     }
     .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 14px; max-width: 1100px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px; max-width: 1120px; margin: 0 auto;
     }
     .card-tile {
-      background: #171a24; border: 1px solid var(--border); border-radius: 12px;
-      overflow: hidden; cursor: pointer; transition: transform .15s;
+      background: var(--panel-solid); border: 1px solid var(--border);
+
+      border-radius: 16px; overflow: hidden; cursor: pointer;
+      transition: transform .15s, border-color .15s, box-shadow .15s;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
     }
-    .card-tile:hover { transform: translateY(-2px); }
-    .card-tile img { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; background: #0b0d12; }
-    .card-tile .info { padding: 10px; }
-    .badge {
-      display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-      border-radius: 999px; margin-right: 4px;
-    }
-    .badge.slab { background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }
-    .badge.code { background: rgba(99,102,241,0.22); color: #c7d2fe; border: 1px solid rgba(99,102,241,0.45); }
-    .badge.unverified { background: rgba(255,255,255,0.08); color: var(--muted); border: 1px solid var(--border); }
+    .card-tile:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .card-tile img { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; background: var(--surface); }
+    .card-tile-body { padding: 12px; }
+    .card-tile-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .card-tile-meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+
+    /* Modal */
     .modal-backdrop {
-      position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,0.65);
+      position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, 0.55);
       display: none; align-items: center; justify-content: center; padding: 16px;
+      backdrop-filter: blur(6px);
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
-      background: #171a24; border: 1px solid var(--border); border-radius: 16px;
-      padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      width: 100%; max-width: 780px; max-height: 90vh; overflow-y: auto;
+      background: var(--panel-solid); color: var(--text);
+      border: 1px solid var(--border); border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      padding: 20px;
     }
-    .modal h2 { margin: 0 0 8px; font-size: 18px; }
-    .row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .field { margin-bottom: 10px; width: 100%; }
-    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .modal-title { font-size: 18px; font-weight: 800; margin: 0; }
+    .detail-grid { display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+    @media (max-width: 680px) { .detail-grid { grid-template-columns: 1fr; } }
+
+    .card-stage { perspective: 1000px; }
+    .card-flipper {
+      position: relative; width: 100%; aspect-ratio: 3/4;
+      transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.8,.2,1);
+      cursor: pointer;
+    }
+    .card-flipper.flipped { transform: rotateY(180deg); }
+    .card-face {
+      position: absolute; inset: 0; backface-visibility: hidden;
+      border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: var(--surface);
+    }
+    .card-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-face.back { transform: rotateY(180deg); }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+      background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(37, 99, 235, 0.28); color: var(--accent);
+    }
+    .badge.ok { background: rgba(22, 163, 74, 0.12); border-color: rgba(22, 163, 74, 0.35); color: var(--ok); }
+    .badge.warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.35); color: #d97706; }
+
+    .info-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.5;
+    }
+    .info-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px dashed var(--border); }
+    .info-row:last-child { border-bottom: none; }
+    .muted { color: var(--muted); }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: var(--muted); }
     .field input, .field select, .field textarea {
-      width: 100%; background: #0f1117; border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 10px;
+      width: 100%; padding: 9px 11px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px;
     }
-    .preview-box {
-      width: 160px; aspect-ratio: 3/4; border-radius: 10px; overflow: hidden;
-      border: 1px solid var(--border); background: #0b0d12; flex-shrink: 0;
-    }
-    .preview-box img { width: 100%; height: 100%; object-fit: cover; }
-    .pill-hint {
-      font-size: 11px; color: #fcd34d; background: rgba(245,158,11,0.12);
-      border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; padding: 6px 9px; margin: 8px 0;
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .notice {
+      font-size: 11.5px; color: var(--muted); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; line-height: 1.45;
     }
     .toast {
-      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
-      z-index: 60; background: #1f2937; border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 999px; font-size: 13px; display: none;
+      position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%);
+      background: var(--text); color: var(--bg);
+      padding: 9px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      z-index: 60; display: none; box-shadow: var(--shadow);
     }
+    .toast.show { display: block; }
   </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
 </head>
 <body>
   <div id="canvas-wrap"></div>
 
-  <div id="topbar">
-    <div class="bar-group">
-      <div>
-        <div class="brand" id="museum-title">🏛️ Bungeo's Card Vault</div>
-        <div class="sub" id="museum-stats">4/12 slots · Owner-entered total</div>
-      </div>
+  <!-- Minimal Floating Top HUD -->
+  <div class="topbar">
+    <div class="pill">
+      <span class="brand-title">🏛️ Bungeo's Card Vault</span>
+      <span class="brand-sub" id="museum-stats">4/12 slots · 소장자 입력가 합계: ₩4,270,000</span>
     </div>
-    <div class="bar-group">
-      <button class="btn primary" id="btn-add">+ 카드 등록</button>
+    <div class="pill">
+      <button class="btn btn-primary" id="btn-add">+ 카드 등록</button>
       <button class="btn" id="btn-view">2D 갤러리</button>
-      <button class="btn" id="btn-theme">테마: 다크</button>
+      <button class="btn" id="btn-theme">테마: 화이트</button>
       <button class="btn" id="btn-lang">EN</button>
-      <button class="btn" id="btn-reset">시점 초기화</button>
     </div>
   </div>
 
-  <div id="grid-view"><div class="grid" id="grid-items"></div></div>
+  <!-- Artwork Focus Floating Bar -->
+  <div class="focus-bar" id="focus-bar">
+    <button class="btn" id="btn-prev-card">‹ 이전</button>
+    <span class="focus-title" id="focus-title">Card</span>
+    <button class="btn" id="btn-next-card">다음 ›</button>
+    <button class="btn btn-primary" id="btn-open-detail">상세/뒤집기</button>
+    <button class="btn" id="btn-exit-focus">전체 보기</button>
+  </div>
 
-  <div id="notice-banner">
-    <span id="banner-price">표시된 가격은 소장자가 직접 입력한 값이에요. 시장 평가액이 아니에요.</span>
-    <span id="banner-controls">드래그: 회전 · 스크롤/핀치: 확대 · 카드 클릭: 상세/뒤집기</span>
+  <!-- OnCyber Style Bottom Dock -->
+  <div class="bottom-dock" id="bottom-dock">
+    <button class="btn" id="btn-tour">▶ 자동 투어</button>
+    <button class="btn" id="btn-reset">시점 초기화</button>
+    <div class="dock-sep"></div>
+    <button class="btn" id="btn-walk-hint">WASD 이동 · 드래그 회전</button>
+  </div>
+
+  <!-- Mobile Virtual Joystick -->
+  <div class="joystick-zone" id="joystick-zone" aria-label="Move Joystick">
+    <div class="joystick-knob" id="joystick-knob"></div>
+  </div>
+
+  <div class="dock-note" id="banner-notice">
+    표시된 가격은 소장자가 직접 입력한 값이에요. 시장 평가액이 아니에요.
+  </div>
+  <div class="controls-hint" id="banner-controls">
+    WASD/방향키: 걷기 · 드래그: 시선 · 스크롤: 줌 · 카드 클릭: Fly-to
+  </div>
+
+  <!-- 2D Gallery Fallback / Overview -->
+  <div id="grid-view">
+    <div class="grid-disclaimer" id="grid-disclaimer">
+      표시된 가격은 소장자가 직접 입력한 값이에요. 시장 평가액이 아니에요. 카드를 클릭하면 앞·뒷면과 상세 정보를 볼 수 있어요.
+    </div>
+    <div class="grid" id="grid-container"></div>
   </div>
 
   <!-- Detail Modal -->
   <div class="modal-backdrop" id="detail-modal">
     <div class="modal">
-
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h2 id="d-title">Card Title</h2>
-        <button class="btn" id="d-close">✕</button>
+      <div class="modal-header">
+        <h2 class="modal-title" id="d-title">Card Title</h2>
+        <button class="btn" id="d-close">닫기</button>
       </div>
-      <div class="row">
-        <div>
-          <div class="preview-box"><img id="d-img" alt="card" /></div>
-          <button class="btn" id="d-flip" style="width:160px;margin-top:8px;">🔄 앞/뒷면 뒤집기</button>
-        </div>
-        <div style="flex:1;min-width:220px;">
-          <div id="d-badges" style="margin-bottom:6px;"></div>
-          <div id="d-badge-tip" class="sub" style="margin-bottom:10px;"></div>
-          <div style="font-size:13px;line-height:1.6;" id="d-meta"></div>
-          <div class="pill-hint" id="d-price-banner"></div>
-          <div class="row" style="margin-top:10px;">
-            <button class="btn primary" id="d-like">❤️ 좋아요 (<span id="d-likes">0</span>)</button>
-            <button class="btn" id="d-offer">💬 제안하기</button>
-            <button class="btn danger" id="d-report">🚩 신고</button>
+      <div class="detail-grid">
+        <div class="card-stage">
+          <div class="card-flipper" id="d-flipper">
+            <div class="card-face front"><img id="d-front-img" alt="Front" /></div>
+
+            <div class="card-face back"><img id="d-back-img" alt="Back" /></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px;">
+            <button class="btn" id="d-flip-btn" style="flex:1;">앞/뒷면 뒤집기</button>
+            <button class="btn" id="d-like-btn">❤️ <span id="d-likes">0</span></button>
           </div>
         </div>
-      </div>
-      <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px;">
-        <div class="sub" style="margin-bottom:6px;" id="d-story-label">소장 스토리</div>
-        <div id="d-story" style="font-size:13px;line-height:1.5;"></div>
+        <div>
+          <div class="badges" id="d-badges"></div>
+          <div class="info-box">
+            <div class="info-row"><span class="muted" id="lbl-grade">등급/인증</span><strong id="d-grade">-</strong></div>
+            <div class="info-row"><span class="muted" id="lbl-owner-price">소장자 입력가</span><strong id="d-price">-</strong></div>
+            <div class="info-row"><span class="muted" id="lbl-status">거래 상태</span><strong id="d-status">-</strong></div>
+          </div>
+          <div class="info-box" id="d-story" style="min-height:60px;"></div>
+          <div class="notice" id="d-price-disclaimer" style="margin-bottom:12px;">
+            표시된 가격은 소장자가 직접 입력한 값이에요. 시장 평가액이나 시세가 아니며, 플랫폼은 가격 적정성·진위 보증·거래 중개를 하지 않아요.
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <button class="btn btn-primary" id="d-offer-toggle" style="flex:1;">외부 채널 제안 남기기</button>
+            <button class="btn btn-danger" id="d-report-toggle">허위 등록 신고</button>
+          </div>
+          <div id="d-offer-box" class="info-box" style="display:none;">
+            <div class="field">
+              <label id="lbl-offer-contact">연락 채널 (X / Instagram / 이메일)</label>
+              <input id="offer-contact" placeholder="@handle 또는 email@example.com" />
+            </div>
+            <div class="field">
+              <label id="lbl-offer-msg">메시지</label>
+              <textarea id="offer-msg" rows="2" placeholder="관심 있는 조건이나 문의 내용을 남겨 주세요."></textarea>
+            </div>
+            <button class="btn btn-primary" id="offer-submit" style="width:100%;">제안 저장 (로컬 데모)</button>
+          </div>
+          <div id="d-report-box" class="info-box" style="display:none;">
+            <div class="field">
+              <label id="lbl-report-reason">신고 사유</label>
+              <select id="report-reason">
+                <option value="duplicate_cert">동일 인증번호 도용 의심</option>
+                <option value="stolen_photo">타인 사진 무단 사용</option>
+                <option value="counterfeit">가품/위조 의심</option>
+              </select>
+            </div>
+            <div class="field">
+              <label id="lbl-report-note">상세 내용</label>
+              <textarea id="report-note" rows="2" placeholder="확인이 필요한 근거를 적어 주세요."></textarea>
+            </div>
+            <button class="btn btn-danger" id="report-submit" style="width:100%;">신고 접수 (로컬 데모)</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Add Card Modal -->
   <div class="modal-backdrop" id="add-modal">
-    <div class="modal">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h2 id="a-heading">새 수집품 등록 & 슬롯 배치</h2>
-        <button class="btn" id="a-close">✕</button>
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="a-title">새 카드 전시하기</h2>
+        <button class="btn" id="a-close">닫기</button>
       </div>
-      <div class="pill-hint" id="a-exif-hint">사진의 위치 정보(EXIF)는 업로드할 때 브라우저에서 자동으로 지워져요.</div>
-      <form id="add-form">
-        <div class="field"><label>카드 이름 / Title</label><input id="f-title" required placeholder="예: 2023 Topps Chrome Ohtani Refractor" /></div>
-        <div class="row">
-          <div class="field" style="flex:1;"><label>등급 업체</label>
-            <select id="f-provider"><option value="NONE">비등급 (Raw)</option><option value="PSA">PSA</option><option value="BGS">BGS</option><option value="CGC">CGC</option></select>
-          </div>
-          <div class="field" style="flex:1;"><label>인증번호 (중복 차단)</label><input id="f-cert" placeholder="예: 84920112" /></div>
-        </div>
-        <div class="row">
-          <div class="field" style="flex:1;"><label>가격 상태</label>
-            <select id="f-status">
-              <option value="NOT_FOR_SALE">판매하지 않아요 (Not for Sale)</option>
-              <option value="OPEN_TO_OFFERS">제안 받는 중 (Open to Offers)</option>
-              <option value="FOR_SALE">판매 가능 (For Sale)</option>
-              <option value="PRIVATE">가격 비공개 (Private)</option>
-            </select>
-          </div>
-          <div class="field" style="flex:1;"><label>소장자 평가액 (KRW, 선택)</label><input id="f-val" type="number" min="0" placeholder="예: 350000" /></div>
-        </div>
-        <div class="row">
-          <div class="field" style="flex:1;"><label>희망 판매가 (KRW, 선택)</label><input id="f-ask" type="number" min="0" placeholder="예: 400000" /></div>
-          <div class="field" style="flex:1;"><label>배치 슬롯</label><select id="f-slot"></select></div>
-        </div>
-        <div class="row">
-          <div class="field" style="flex:1;"><label>앞면 사진 (EXIF 자동 제거)</label><input id="f-front" type="file" accept="image/jpeg,image/png,image/webp,image/heic" /></div>
-          <div class="field" style="flex:1;"><label>뒷면 사진 (선택)</label><input id="f-back" type="file" accept="image/jpeg,image/png,image/webp,image/heic" /></div>
-        </div>
-        <div class="field"><label>소장 스토리</label><textarea id="f-story" rows="2" placeholder="이 카드를 구한 계기나 특징을 적어 주세요"></textarea></div>
-        <button class="btn primary" type="submit" style="width:100%;padding:10px;">박물관 슬롯에 전시하기</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Offer / Report Modal -->
-  <div class="modal-backdrop" id="action-modal">
-    <div class="modal">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h2 id="act-title">제안 / 신고</h2>
-        <button class="btn" id="act-close">✕</button>
+      <div class="notice" id="a-privacy-notice" style="margin-bottom:12px;">
+        업로드 시 사진의 위치 정보(EXIF GPS)는 브라우저에서 자동 제거되며 최대 1200px WebP로 최적화돼요. 택배 송장·개인정보가 찍힌 사진은 올리지 마세요.
       </div>
-      <div id="act-body"></div>
+      <div class="field">
+        <label id="lbl-a-title">카드 이름 *</label>
+        <input id="a-name" placeholder="예: 2023 Topps Chrome Shohei Ohtani Auto" />
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label id="lbl-a-provider">인증사</label>
+          <select id="a-provider">
+            <option value="PSA">PSA</option>
+            <option value="BGS">BGS</option>
+            <option value="CGC">CGC</option>
+            <option value="RAW">미인증 (Raw)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="lbl-a-cert">인증번호 (중복 등록 차단)</label>
+          <input id="a-cert" placeholder="예: 89120411" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label id="lbl-a-grade">등급</label>
+          <input id="a-grade" placeholder="예: PSA 10 GEM MT" />
+        </div>
+        <div class="field">
+          <label id="lbl-a-price">소장자 입력가 (KRW, 선택)</label>
+          <input id="a-price" type="number" placeholder="예: 1200000" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label id="lbl-a-status">거래 상태</label>
+          <select id="a-status">
+            <option value="NOT_FOR_SALE">전시 전용 (비매품)</option>
+            <option value="OPEN_TO_OFFERS">제안 가능 (외부 연락)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="lbl-a-front">앞면 이미지 (JPG/PNG/WebP)</label>
+          <input id="a-front" type="file" accept="image/jpeg,image/png,image/webp" />
+        </div>
+      </div>
+      <div class="field">
+        <label id="lbl-a-back">뒷면 이미지 (선택)</label>
+        <input id="a-back" type="file" accept="image/jpeg,image/png,image/webp" />
+      </div>
+      <div class="field">
+        <label id="lbl-a-story">스토리 / 메모</label>
+        <textarea id="a-story" rows="2" placeholder="이 카드에 담긴 사연을 적어 주세요."></textarea>
+      </div>
+      <button class="btn btn-primary" id="a-submit" style="width:100%;">3D 전시실에 배치하기</button>
     </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
 
     const I18N = {
       ko: {
-        priceBanner: '표시된 가격은 소장자가 직접 입력한 값이에요. 시장 평가액이 아니에요.',
-        controls: '드래그: 회전 · 스크롤/핀치: 확대 · 카드 클릭: 상세/뒤집기',
-        ownerTotal: '소장자 입력가 합계',
-        privatePrice: '소장자가 가격을 공개하지 않았어요',
-        exif: '사진의 위치 정보(EXIF)는 업로드할 때 자동으로 지워져요.',
-        status: {
-          FOR_SALE: '판매 가능', OPEN_TO_OFFERS: '제안 받는 중',
-          NOT_FOR_SALE: '판매하지 않아요', PRIVATE: '가격 비공개'
-        },
-        verify: {
-          slab_verified: ['슬랩 확인됨', '등급 업체와 인증번호가 확인됐어요. 같은 인증번호는 한 계정만 인증할 수 있어요.'],
-          code_verified: ['소유 확인됨', '등록할 때 인증 코드와 함께 찍은 사진으로 소유가 확인됐어요. 지금도 소유하고 있다는 보증은 아니에요.'],
-          unverified: ['소장자 등록 정보', '일반 등록된 수집품이에요.']
-        }
+        addBtn: '+ 카드 등록', view3d: '3D 전시실', view2d: '2D 갤러리',
+        themeDark: '테마: 다크', themeWhite: '테마: 화이트', reset: '시점 초기화',
+        tourStart: '▶ 자동 투어', tourStop: '❚❚ 투어 정지',
+        walkHint: 'WASD 이동 · 드래그 회전',
+        prev: '‹ 이전', next: '다음 ›', openDetail: '상세/뒤집기', exitFocus: '전체 보기',
+        bannerNotice: '표시된 가격은 소장자가 직접 입력한 값이에요. 시장 평가액이 아니에요.',
+        bannerControls: 'WASD/방향키: 걷기 · 드래그: 시선 · 스크롤: 줌 · 카드 클릭: Fly-to',
+        gridDisclaimer: '표시된 가격은 소장자가 직접 입력한 값이에요. 시장 평가액이 아니에요. 카드를 클릭하면 앞·뒷면과 상세 정보를 볼 수 있어요.',
+        close: '닫기', flip: '앞/뒷면 뒤집기',
+        grade: '등급/인증', ownerPrice: '소장자 입력가', status: '거래 상태',
+        nfs: '전시 전용 (비매품)', openOffer: '제안 가능 (외부 연락)',
+        verified: '인증번호 등록됨', unverified: '자체 등록 (미인증)',
+        disclaimerFull: '표시된 가격은 소장자가 직접 입력한 값이에요. 시장 평가액이나 시세가 아니며, 플랫폼은 가격 적정성·진위 보증·거래 중개를 하지 않아요.',
+        offerBtn: '외부 채널 제안 남기기', reportBtn: '허위 등록 신고',
+
+        dupCert: '이미 등록된 인증번호예요. (중복 등록 차단)',
+        added: '3D 전시실에 새 카드를 배치했어요!',
+        savedOffer: '외부 채널 제안이 저장됐어요. (데모)',
+        savedReport: '신고가 접수됐어요. 검토 상태가 기록됐어요. (데모)'
       },
       en: {
-        priceBanner: 'Prices are set by the owner. They are not market valuations.',
-        controls: 'Drag: Orbit · Scroll/Pinch: Zoom · Click card: Inspect / Flip',
-        ownerTotal: 'Owner-entered total',
-        privatePrice: 'Price is private',
-        exif: 'Location data (EXIF) is removed from photos on upload.',
-        status: {
-          FOR_SALE: 'For sale', OPEN_TO_OFFERS: 'Open to offers',
-          NOT_FOR_SALE: 'Not for sale', PRIVATE: 'Price private'
-        },
-        verify: {
-          slab_verified: ['Slab verified', 'Grading company and cert number were checked. Each cert number can be verified by one account only.'],
-          code_verified: ['Verified', 'Ownership was checked from a photo with a one-time code at registration. It does not guarantee current ownership.'],
-          unverified: ['Owner-entered info', 'Standard unverified listing.']
-        }
+        addBtn: '+ Add Card', view3d: '3D Museum', view2d: '2D Gallery',
+        themeDark: 'Theme: Dark', themeWhite: 'Theme: White', reset: 'Reset View',
+        tourStart: '▶ Auto Tour', tourStop: '❚❚ Stop Tour',
+        walkHint: 'WASD Move · Drag Look',
+        prev: '‹ Prev', next: 'Next ›', openDetail: 'Details / Flip', exitFocus: 'Overview',
+        bannerNotice: 'Displayed prices are owner-entered figures, not market valuations.',
+        bannerControls: 'WASD/Arrows: Walk · Drag: Look · Scroll: Zoom · Click Card: Fly-to',
+        gridDisclaimer: 'Displayed prices are owner-entered figures, not market valuations. Click any card to inspect front/back and details.',
+        close: 'Close', flip: 'Flip Front / Back',
+        grade: 'Grade / Cert', ownerPrice: 'Owner-Entered Price', status: 'Status',
+        nfs: 'Display Only (Not for Sale)', openOffer: 'Open to Offers (External Contact)',
+        verified: 'Cert Number Registered', unverified: 'Self-Uploaded',
+        disclaimerFull: 'Displayed prices are owner-entered values, not market appraisals. The platform does not guarantee authenticity or broker transactions.',
+        offerBtn: 'Leave External Offer', reportBtn: 'Report Listing',
+        dupCert: 'This certification number is already registered.',
+        added: 'Placed your card in the 3D museum!',
+        savedOffer: 'Offer inquiry saved (local demo).',
+        savedReport: 'Report submitted for review (local demo).'
       }
     };
 
     let lang = 'ko';
-    let darkTheme = true;
+    let isDark = false; // Default B: White Cube Art Museum (OnCyber Signature)
     let is2D = false;
     let selectedCard = null;
-    let showBack = false;
+    let focusedIndex = -1;
+    let isTouring = false;
+    let tourTimer = 0;
 
-    function makeCardCanvas(title, subtitle, grade, bg1, bg2, isBack = false) {
+    function makeCardGraphic(title, sub, accent, badge, isBack = false) {
       const c = document.createElement('canvas');
-      c.width = 512; c.height = 720;
+      c.width = 600; c.height = 800;
       const ctx = c.getContext('2d');
-      const g = ctx.createLinearGradient(0, 0, 512, 720);
+      const g = ctx.createLinearGradient(0, 0, 600, 800);
+      g.addColorStop(0, isBack ? '#18181b' : '#0f172a');
+      g.addColorStop(1, isBack ? '#09090b' : accent);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 600, 800);
 
-      g.addColorStop(0, bg1); g.addColorStop(1, bg2);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 720);
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 10;
-      ctx.strokeRect(20, 20, 472, 680);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(36, 36, 440, 84);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 24px sans-serif';
-      ctx.fillText(isBack ? 'BACK · VERIFICATION' : grade, 54, 88);
-      ctx.font = 'bold 30px sans-serif';
+      // Subtle holographic sheen
+      const sheen = ctx.createLinearGradient(0, 0, 600, 300);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.14)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(24, 24, 552, 752);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(24, 24, 552, 752);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(48, 48, 504, 72);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(badge, 68, 93);
+
+      ctx.font = 'bold 34px sans-serif';
       const words = title.split(' ');
-      let line = '', y = 340;
+      let y = 350, line = '';
       for (const w of words) {
-        if ((line + w).length > 16) { ctx.fillText(line, 50, y); line = w + ' '; y += 42; }
-        else line += w + ' ';
+        const test = line + w + ' ';
+        if (ctx.measureText(test).width > 470) {
+          ctx.fillText(line, 64, y);
+          line = w + ' ';
+          y += 46;
+        } else line = test;
       }
-      ctx.fillText(line, 50, y);
-      ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '20px sans-serif';
-      ctx.fillText(subtitle, 50, 620);
+      ctx.fillText(line, 64, y);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.font = '22px sans-serif';
+      ctx.fillText(isBack ? 'BACK · VERIFIED ARCHIVE SPEC' : sub, 64, 690);
       return c.toDataURL('image/webp', 0.9);
     }
 
     const cards = [
       {
-        id: 'c1', slotId: 'W-01', title: '2023 Topps Chrome Shohei Ohtani',
-        provider: 'PSA', certNumber: '84920112', grade: 'PSA 10 GEM MT',
-        verify: 'slab_verified', status: 'OPEN_TO_OFFERS', valuation: 850000, asking: 950000,
-        likes: 14, story: '첫 일본 직구로 뽑아서 PSA 10 받은 애장품입니다.',
-        frontUrl: makeCardCanvas('2023 Topps Chrome Shohei Ohtani', 'Refractor · #17', 'PSA 10 GEM MT', '#1e3a8a', '#0f172a'),
-        backUrl: makeCardCanvas('PSA Cert #84920112', 'Verified Back Scan', 'PSA', '#0f172a', '#1e293b', true)
+        id: 'c1', slot: 0,
+        title: '2023 Topps Chrome Shohei Ohtani',
+        provider: 'PSA', certNumber: '89120411', grade: 'PSA 10 GEM MT',
+        ownerPrice: 1200000, status: 'OPEN_TO_OFFERS', likes: 18,
+        story: '2023 WBC 우승 시즌 기념으로 첫 소장한 오타니 크롬 리프랙터 슬랩.',
+        frontUrl: makeCardGraphic('2023 Topps Chrome Shohei Ohtani', 'Refractor · #17', '#1d4ed8', 'PSA 10 GEM MT'),
+        backUrl: makeCardGraphic('2023 Topps Chrome Shohei Ohtani', 'Cert #89120411', '#1d4ed8', 'PSA #89120411', true)
       },
       {
-        id: 'c2', slotId: 'W-02', title: '1999 Pokemon Base Charizard Holo',
-        provider: 'BGS', certNumber: '00149281', grade: 'BGS 9 MINT',
-        verify: 'slab_verified', status: 'NOT_FOR_SALE', valuation: 3200000, asking: null,
-        likes: 42, story: '어린 시절부터 보관하던 리자몽을 뒤늦게 그레이딩했습니다.',
-        frontUrl: makeCardCanvas('1999 Pokemon Charizard Holo', 'Base Set · #4/102', 'BGS 9 MINT', '#991b1b', '#450a0a'),
-        backUrl: makeCardCanvas('BGS Cert #00149281', 'Verified Back Scan', 'BGS', '#450a0a', '#1f2937', true)
+        id: 'c2', slot: 1,
+        title: '1999 Pokemon Charizard Holo',
+        provider: 'BGS', certNumber: '0014582210', grade: 'BGS 9 MINT',
+        ownerPrice: 1850000, status: 'NOT_FOR_SALE', likes: 34,
+        story: '어린 시절 기억을 다시 모으며 구한 베이스 셋 홀로 리자몽.',
+        frontUrl: makeCardGraphic('1999 Pokemon Charizard Holo', 'Base Set · #4/102', '#b91c1c', 'BGS 9 MINT'),
+        backUrl: makeCardGraphic('1999 Pokemon Charizard Holo', 'Cert #0014582210', '#b91c1c', 'BGS #0014582210', true)
       },
       {
-        id: 'c3', slotId: 'W-03', title: '2024 Panini Prizm Victor Wembanyama',
-        provider: 'NONE', certNumber: '', grade: 'RAW / NM-MT',
-        verify: 'code_verified', status: 'FOR_SALE', valuation: 220000, asking: 250000,
-        likes: 9, story: '박스 개봉 직후 탑로더 보관. 직거래·제안 환영합니다.',
-        frontUrl: makeCardCanvas('2024 Prizm Wembanyama', 'Silver Prizm RC', 'CODE VERIFIED', '#312e81', '#111827'),
-        backUrl: makeCardCanvas('One-Time Code Verified', 'Back Photo Checked', 'RAW', '#111827', '#312e81', true)
+        id: 'c3', slot: 2,
+        title: '2024 Prizm Wembanyama',
+        provider: 'CGC', certNumber: '1401029384', grade: 'CGC 9.5',
+        ownerPrice: null, status: 'NOT_FOR_SALE', likes: 9,
+        story: '직접 개봉한 박스에서 뽑은 루키 실버 프리즘.',
+        frontUrl: makeCardGraphic('2024 Prizm Wembanyama', 'Silver Prizm RC', '#0f766e', 'CGC VERIFIED'),
+        backUrl: makeCardGraphic('2024 Prizm Wembanyama', 'Cert #1401029384', '#0f766e', 'CGC #1401029384', true)
       },
       {
-        id: 'c4', slotId: 'W-04', title: '2022 Topps Dynasty Son Heung-Min',
-        provider: 'PSA', certNumber: '77219004', grade: 'PSA 9 AUTO 10',
-        verify: 'slab_verified', status: 'PRIVATE', valuation: null, asking: null,
-        likes: 31, story: '친필 사인 패치 카드. 소장용이라 가격은 비공개입니다.',
-        frontUrl: makeCardCanvas('Topps Dynasty Son Heung-Min', 'On-Card Auto Patch /10', 'PSA 9 / AUTO 10', '#065f46', '#064e3b'),
-        backUrl: makeCardCanvas('PSA Cert #77219004', 'Verified Back Scan', 'PSA', '#064e3b', '#111827', true)
+        id: 'c4', slot: 3,
+        title: 'Topps Dynasty Son Heung-Min',
+        provider: 'PSA', certNumber: '91003421', grade: 'PSA 9 / AUTO 10',
+        ownerPrice: 1220000, status: 'OPEN_TO_OFFERS', likes: 27,
+        story: '온카드 친필 사인과 매치 원 패치가 들어간 다이너스티 컬렉션.',
+        frontUrl: makeCardGraphic('Topps Dynasty Son Heung-Min', 'On-Card Auto Patch /10', '#4338ca', 'PSA 9 / AUTO 10'),
+        backUrl: makeCardGraphic('Topps Dynasty Son Heung-Min', 'Cert #91003421', '#4338ca', 'PSA #91003421', true)
       }
     ];
 
-    const SLOTS = [];
-    for (let i = 1; i <= 6; i++) SLOTS.push({ id: `W-0${i}`, pos: [-7.5 + (i - 1) * 3, 2.3, -5.85], rotY: 0 });
-    for (let i = 7; i <= 9; i++) SLOTS.push({ id: `W-0${i}`, pos: [-8.85, 2.3, -3 + (i - 7) * 3], rotY: Math.PI / 2 });
-    for (let i = 10; i <= 12; i++) SLOTS.push({ id: `W-${i}`, pos: [8.85, 2.3, -3 + (i - 10) * 3], rotY: -Math.PI / 2 });
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
 
-    // Three.js Setup
+    function updateStats() {
+      const total = cards.reduce((acc, c) => acc + (c.ownerPrice || 0), 0);
+      const formatted = new Intl.NumberFormat('ko-KR').format(total);
+      document.getElementById('museum-stats').textContent =
+        lang === 'ko'
+          ? `${cards.length}/12 slots · 소장자 입력가 합계: ₩${formatted}`
+          : `${cards.length}/12 slots · Owner-entered sum: ₩${formatted}`;
+    }
+
+    async function processImageFile(file) {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = URL.createObjectURL(file);
+      });
+      const maxDim = 1200;
+
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(img.src);
+      return canvas.toDataURL('image/webp', 0.88);
+    }
+
+    function makePlaqueTexture(card) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 140;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = isDark ? '#171b26' : '#ffffff';
+      ctx.fillRect(0, 0, 512, 140);
+      ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.14)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, 508, 136);
+
+      ctx.fillStyle = isDark ? '#f3f4f6' : '#111827';
+      ctx.font = 'bold 26px sans-serif';
+      const title = card.title.length > 26 ? card.title.slice(0, 25) + '…' : card.title;
+      ctx.fillText(title, 22, 54);
+
+      ctx.fillStyle = isDark ? '#9ca3af' : '#6b7280';
+      ctx.font = '21px sans-serif';
+      const priceText = card.ownerPrice ? `₩${new Intl.NumberFormat('ko-KR').format(card.ownerPrice)}` : 'Display Only';
+      ctx.fillText(`${card.grade}  ·  ${priceText}`, 22, 98);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // --- Three.js Scene (OnCyber White Cube Gallery) ---
     const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f1117);
-    scene.fog = new THREE.Fog(0x0f1117, 14, 34);
+    scene.background = new THREE.Color(0xf2f0eb);
+    scene.fog = new THREE.Fog(0xf2f0eb, 14, 34);
 
-    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 3.2, 8.5);
-
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 100);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
     wrap.appendChild(renderer.domElement);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.target.set(0, 2.1, -1.5);
-    controls.maxPolarAngle = Math.PI / 2 - 0.05;
-    controls.minDistance = 2;
-    controls.maxDistance = 16;
+    // Architectural Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xd6d3cd, 1.15);
+    scene.add(hemiLight);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
-    scene.add(ambient);
-    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.1);
-    dirLight.position.set(4, 9, 5);
-    scene.add(dirLight);
+    const skylightDir = new THREE.DirectionalLight(0xfffcf5, 0.95);
+    skylightDir.position.set(2, 8, 3);
+    scene.add(skylightDir);
 
-    // Room geometry
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.35, metalness: 0.15 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e2230, roughness: 0.85 });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 16), floorMat);
+    const fillLight = new THREE.PointLight(0xffffff, 0.8, 25);
+    fillLight.position.set(0, 4.4, 2);
+    scene.add(fillLight);
+
+    // Room Materials
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf7f6f2, roughness: 0.88, metalness: 0.02 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0xe7e4dd, roughness: 0.35, metalness: 0.08 });
+    const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xfbfaf7, roughness: 0.9 });
+    const skylightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.5, metalness: 0.2 });
+
+    const roomW = 16, roomD = 14, roomH = 5.2;
+
+    // Floor & subtle architectural grid
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), floorMat);
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(18, 6, 0.3), wallMat);
-    backWall.position.set(0, 3, -6);
-    scene.add(backWall);
+    const gridHelper = new THREE.GridHelper(16, 16, 0xcbd5e1, 0xdcd9d0);
+    gridHelper.position.y = 0.004;
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.35;
+    scene.add(gridHelper);
 
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 6, 12), wallMat);
-    leftWall.position.set(-9, 3, 0);
-    scene.add(leftWall);
+    // Ceiling + Coffer Skylight
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), ceilingMat);
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = roomH;
+    scene.add(ceiling);
 
-    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 6, 12), wallMat);
-    rightWall.position.set(9, 3, 0);
-    scene.add(rightWall);
+    const skylight = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 5.5), skylightMat);
+    skylight.rotation.x = Math.PI / 2;
+    skylight.position.set(0, roomH - 0.03, -0.5);
+    scene.add(skylight);
 
-    // Pedestal center
-    const ped = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 1.0, 1.4),
-      new THREE.MeshStandardMaterial({ color: 0x262b3d, roughness: 0.4 })
-    );
-    ped.position.set(0, 0.5, 0.5);
-    scene.add(ped);
+    const skylightFrame = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.14, 5.9), trimMat);
+    skylightFrame.position.set(0, roomH - 0.07, -0.5);
+    // Keep skylight bright below frame
+    skylight.position.y = roomH - 0.145;
+    scene.add(skylightFrame);
 
-    const texLoader = new THREE.TextureLoader();
-    const interactiveMeshes = [];
-    const slotGroup = new THREE.Group();
-    scene.add(slotGroup);
+    // Walls (Back, Left, Right, Front)
+    const wallDefs = [
+      { w: roomW, h: roomH, x: 0, y: roomH / 2, z: -roomD / 2, ry: 0 },
+      { w: roomD, h: roomH, x: -roomW / 2, y: roomH / 2, z: 0, ry: Math.PI / 2 },
+      { w: roomD, h: roomH, x: roomW / 2, y: roomH / 2, z: 0, ry: -Math.PI / 2 },
+      { w: roomW, h: roomH, x: 0, y: roomH / 2, z: roomD / 2, ry: Math.PI }
+    ];
+    wallDefs.forEach(d => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.h), wallMat);
+      m.position.set(d.x, d.y, d.z);
+      m.rotation.y = d.ry;
+      scene.add(m);
+    });
 
-    function renderSlots() {
-      while (slotGroup.children.length) slotGroup.remove(slotGroup.children[0]);
-      interactiveMeshes.length = 0;
+    // Central Sculptural Pedestal (OnCyber centerpiece)
+    const pedMat = new THREE.MeshStandardMaterial({ color: 0xefede8, roughness: 0.45, metalness: 0.06 });
+    const pedBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.9, 1.5), pedMat);
+    pedBase.position.set(0, 0.45, 0.4);
+    scene.add(pedBase);
 
-      for (const slot of SLOTS) {
-        const card = cards.find(c => c.slotId === slot.id);
-        const g = new THREE.Group();
-        g.position.set(...slot.pos);
-        g.rotation.y = slot.rotY;
+    const pedTop = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.06, 1.62), trimMat);
+    pedTop.position.set(0, 0.93, 0.4);
+    scene.add(pedTop);
 
-        // Frame
-        const frame = new THREE.Mesh(
-          new THREE.BoxGeometry(1.5, 2.05, 0.08),
-          new THREE.MeshStandardMaterial({ color: card ? 0x6366f1 : 0x374151, metalness: 0.5, roughness: 0.3 })
-        );
-        g.add(frame);
+    // Wall Slots (6 back + 3 left + 3 right = 12 slots)
+    const slotDefs = [];
+    for (let i = 0; i < 6; i++) {
+      slotDefs.push({ pos: new THREE.Vector3(-5.5 + i * 2.2, 2.25, -roomD / 2 + 0.08), rotY: 0 });
+    }
+    for (let i = 0; i < 3; i++) {
+      slotDefs.push({ pos: new THREE.Vector3(-roomW / 2 + 0.08, 2.25, -3.5 + i * 2.8), rotY: Math.PI / 2 });
+    }
+    for (let i = 0; i < 3; i++) {
+      slotDefs.push({ pos: new THREE.Vector3(roomW / 2 - 0.08, 2.25, -3.5 + i * 2.8), rotY: -Math.PI / 2 });
+    }
+
+    const slotMeshes = [];
+    const plaqueMeshes = [];
+    const textureLoader = new THREE.TextureLoader();
+
+    function buildSlots() {
+      slotMeshes.forEach(m => scene.remove(m));
+      plaqueMeshes.forEach(m => scene.remove(m));
+      slotMeshes.length = 0;
+      plaqueMeshes.length = 0;
+
+      slotDefs.forEach((def, idx) => {
+        const card = cards.find(c => c.slot === idx);
+        const group = new THREE.Group();
+        group.position.copy(def.pos);
+        group.rotation.y = def.rotY;
+
+        // Acrylic / Aluminum Frame
+        const frameMat = new THREE.MeshStandardMaterial({
+          color: card ? (isDark ? 0x6366f1 : 0x1e293b) : (isDark ? 0x222638 : 0xd6d3cd),
+          roughness: 0.25,
+          metalness: 0.55
+        });
+
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.82, 0.06), frameMat);
+        group.add(frame);
 
         if (card) {
-          const frontTex = texLoader.load(card.frontUrl);
-
-          frontTex.colorSpace = THREE.SRGBColorSpace;
-          const cardMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(1.34, 1.88),
-            new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.25, metalness: 0.1 })
+          const tex = textureLoader.load(card.frontUrl);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          const art = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.24, 1.66),
+            new THREE.MeshBasicMaterial({ map: tex })
           );
-          cardMesh.position.z = 0.05;
-          cardMesh.userData = { type: 'card', cardId: card.id, slotPos: slot.pos, rotY: slot.rotY };
-          g.add(cardMesh);
-          interactiveMeshes.push(cardMesh);
+          art.position.z = 0.035;
+          art.userData = { cardId: card.id, slotIndex: idx };
+          group.add(art);
+          slotMeshes.push(art);
+
+          // Museum Plaque below card
+          const pTex = makePlaqueTexture(card);
+          const plaque = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.98, 0.27),
+            new THREE.MeshBasicMaterial({ map: pTex })
+          );
+          plaque.position.set(0, -1.16, 0.01);
+          group.add(plaque);
+          plaqueMeshes.push(plaque);
+
+          // Subtle Track Light Halo above card
+          const lamp = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.09, 0.14, 12),
+            new THREE.MeshStandardMaterial({ color: isDark ? 0x374151 : 0x9ca3af, metalness: 0.6, roughness: 0.3 })
+          );
+          lamp.position.set(0, 1.35, 0.55);
+          lamp.rotation.x = Math.PI / 5;
+          group.add(lamp);
         } else {
-          const emptyMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(1.34, 1.88),
-            new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 })
-          );
-          emptyMesh.position.z = 0.05;
-          emptyMesh.userData = { type: 'empty', slotId: slot.id };
-          g.add(emptyMesh);
-          interactiveMeshes.push(emptyMesh);
+          const emptyMat = new THREE.MeshStandardMaterial({
+            color: isDark ? 0x161a24 : 0xeae8e1,
+            roughness: 0.9
+          });
+          const emptyPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 1.66), emptyMat);
+          emptyPlane.position.z = 0.032;
+          group.add(emptyPlane);
         }
-        slotGroup.add(g);
-      }
-      updateHeaderAndGrid();
+
+        scene.add(group);
+      });
     }
 
-    function updateHeaderAndGrid() {
-      const t = I18N[lang];
-      const total = cards.reduce((sum, c) => sum + (c.status !== 'PRIVATE' && c.valuation ? c.valuation : 0), 0);
-      document.getElementById('museum-stats').textContent =
-        `${cards.length}/${SLOTS.length} slots · ${t.ownerTotal}: ₩${total.toLocaleString()}`;
-      document.getElementById('banner-price').textContent = t.priceBanner;
-      document.getElementById('banner-controls').textContent = t.controls;
-      document.getElementById('a-exif-hint').textContent = t.exif;
+    buildSlots();
 
-      const grid = document.getElementById('grid-items');
-      grid.innerHTML = '';
-      for (const c of cards) {
-        const div = document.createElement('div');
-        div.className = 'card-tile';
-        const badgeLabel = t.verify[c.verify][0];
-        const badgeCls = c.verify === 'slab_verified' ? 'slab' : (c.verify === 'code_verified' ? 'code' : 'unverified');
-        const priceTxt = c.status === 'PRIVATE' ? t.privatePrice : (c.valuation ? `₩${c.valuation.toLocaleString()}` : '-');
-        div.innerHTML = `
-          <img src="${c.frontUrl}" alt="${c.title}" />
-          <div class="info">
-            <span class="badge ${badgeCls}">${badgeLabel}</span>
-            <div style="font-weight:700;font-size:13px;margin:6px 0 4px;">${c.title}</div>
-            <div class="sub">${t.status[c.status]} · ${priceTxt}</div>
-          </div>`;
-        div.onclick = () => openDetail(c.id);
-        grid.appendChild(div);
-      }
+    // --- First-Person Walk + Look + Fly-To Camera Controller ---
+    const camState = {
+      pos: new THREE.Vector3(0, 1.72, 4.8),
+      yaw: 0,
+      pitch: -0.02,
+      targetPos: null,
+      targetYaw: null,
+      targetPitch: null
+    };
+
+    function applyCamera() {
+      camera.position.copy(camState.pos);
+      const euler = new THREE.Euler(camState.pitch, camState.yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+    }
+    applyCamera();
+
+    function resetCamera() {
+      isTouring = false;
+      focusedIndex = -1;
+      document.getElementById('focus-bar').classList.remove('show');
+      document.getElementById('btn-tour').textContent = I18N[lang].tourStart;
+      camState.targetPos = new THREE.Vector3(0, 1.72, 4.8);
+      camState.targetYaw = 0;
+      camState.targetPitch = -0.02;
     }
 
-    // Raycasting
+    function flyToCard(idx) {
+      if (idx < 0 || idx >= cards.length) return;
+      focusedIndex = idx;
+      const card = cards[idx];
+      const def = slotDefs[card.slot];
+      const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), def.rotY);
+      const viewPos = def.pos.clone().add(forward.multiplyScalar(2.35));
+      viewPos.y = 2.05;
+
+      camState.targetPos = viewPos;
+      camState.targetYaw = def.rotY;
+      camState.targetPitch = -0.02;
+
+      document.getElementById('focus-title').textContent = card.title;
+      document.getElementById('focus-bar').classList.add('show');
+    }
+
+    // Keyboard WASD / Arrows
+    const keys = new Set();
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      keys.add(e.code);
+      if (e.code === 'Escape' && focusedIndex !== -1) resetCamera();
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+    // Mouse / Touch Look + Click Raycast
+    let dragging = false, downX = 0, downY = 0, moved = false;
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    let downPos = { x: 0, y: 0 };
-    renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
-    renderer.domElement.addEventListener('pointerup', e => {
-      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 8) return;
-      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(interactiveMeshes);
-      if (!hits.length) return;
-      const d = hits[0].object.userData;
-      if (d.type === 'card') {
-        const offset = new THREE.Vector3(0, 0, 3.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), d.rotY);
-        camera.position.set(d.slotPos[0] + offset.x, d.slotPos[1], d.slotPos[2] + offset.z);
-        controls.target.set(d.slotPos[0], d.slotPos[1], d.slotPos[2]);
-        openDetail(d.cardId);
-      } else if (d.type === 'empty') {
-        openAddModal(d.slotId);
+
+    wrap.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      moved = false;
+      downX = e.clientX;
+      downY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - downX;
+      const dy = e.clientY - downY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+      if (moved) {
+        camState.targetPos = null; // manual control cancels fly-to
+        isTouring = false;
+        document.getElementById('btn-tour').textContent = I18N[lang].tourStart;
+        camState.yaw += dx * 0.0032;
+        camState.pitch = Math.max(-0.55, Math.min(0.55, camState.pitch + dy * 0.0026));
+        downX = e.clientX;
+        downY = e.clientY;
+      }
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved) {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(slotMeshes);
+        if (hits.length > 0) {
+          const cid = hits[0].object.userData.cardId;
+          const idx = cards.findIndex(c => c.id === cid);
+          if (idx !== -1) {
+            if (focusedIndex === idx) openDetail(cards[idx]);
+            else flyToCard(idx);
+          }
+        }
       }
     });
 
-    function openDetail(id) {
-      const c = cards.find(x => x.id === id);
-      if (!c) return;
-      selectedCard = c; showBack = false;
-      const t = I18N[lang];
-      document.getElementById('d-title').textContent = c.title;
-      document.getElementById('d-img').src = c.frontUrl;
-      const [bText, bTip] = t.verify[c.verify];
-      const bCls = c.verify === 'slab_verified' ? 'slab' : (c.verify === 'code_verified' ? 'code' : 'unverified');
-      document.getElementById('d-badges').innerHTML = `<span class="badge ${bCls}">${bText}</span> <span class="badge unverified">${c.slotId}</span>`;
-      document.getElementById('d-badge-tip').textContent = bTip;
-      const priceVal = c.status === 'PRIVATE' ? t.privatePrice : (c.valuation ? `₩${c.valuation.toLocaleString()}` : '-');
-      const askVal = c.status === 'PRIVATE' ? t.privatePrice : (c.asking ? `₩${c.asking.toLocaleString()}` : '-');
-      document.getElementById('d-meta').innerHTML = `
-        <div><b>Grade / Cert:</b> ${c.grade} ${c.certNumber ? `(#${c.certNumber})` : ''}</div>
-        <div><b>Status:</b> ${t.status[c.status]}</div>
-        <div><b>Owner's Valuation:</b> ${priceVal}</div>
-        <div><b>Asking Price:</b> ${askVal}</div>`;
-      document.getElementById('d-price-banner').textContent = t.priceBanner;
-      document.getElementById('d-likes').textContent = c.likes;
-      document.getElementById('d-story').textContent = c.story || '-';
-      document.getElementById('detail-modal').classList.add('open');
-    }
-
-    document.getElementById('d-flip').onclick = () => {
-      if (!selectedCard) return;
-      showBack = !showBack;
-      document.getElementById('d-img').src = showBack ? (selectedCard.backUrl || selectedCard.frontUrl) : selectedCard.frontUrl;
-    };
-    document.getElementById('d-like').onclick = () => {
-      if (!selectedCard) return;
-      selectedCard.likes++;
-      document.getElementById('d-likes').textContent = selectedCard.likes;
-      updateHeaderAndGrid();
-    };
-    document.getElementById('d-close').onclick = () => document.getElementById('detail-modal').classList.remove('open');
-
-    // Offer & Report
-    document.getElementById('d-offer').onclick = () => {
-      document.getElementById('act-title').textContent = '💬 구매 / 교환 제안';
-      document.getElementById('act-body').innerHTML = `
-        <div class="pill-hint">거래는 당사자끼리 책임져요. 플랫폼은 결제와 배송을 대신하지 않아요. 외부 연락처·선입금 요구는 신고할 수 있어요.</div>
-        <div class="field"><label>제안 금액 또는 교환 카드</label><input id="off-msg" placeholder="예: 900,000원 구매 또는 동일 급 카드 교환 희망" /></div>
-        <button class="btn primary" id="off-send" style="width:100%;padding:9px;">제안 보내기</button>`;
-      document.getElementById('action-modal').classList.add('open');
-      document.getElementById('off-send').onclick = () => {
-        document.getElementById('action-modal').classList.remove('open');
-        showToast('제안 메시지가 소장자에게 전달됐어요 (데모)');
-      };
-    };
-
-    document.getElementById('d-report').onclick = () => {
-      document.getElementById('act-title').textContent = '🚩 이 수집품을 신고할까요?';
-      document.getElementById('act-body').innerHTML = `
-        <div class="sub" style="margin-bottom:8px;">신고자 정보는 소장자에게 공개되지 않아요.</div>
-        <div class="field"><label>신고 사유</label>
-          <select id="rep-reason">
-            <option>다른 사람의 사진을 도용한 것 같아요</option>
-            <option>위조품으로 보여요</option>
-            <option>같은 수집품을 중복 등록했어요</option>
-            <option>기타</option>
-          </select>
-        </div>
-        <div class="field"><label>자세한 내용 (선택)</label><textarea id="rep-desc" rows="2"></textarea></div>
-        <button class="btn danger" id="rep-send" style="width:100%;padding:9px;">신고 접수하기</button>`;
-      document.getElementById('action-modal').classList.add('open');
-      document.getElementById('rep-send').onclick = () => {
-        document.getElementById('action-modal').classList.remove('open');
-        showToast('신고가 접수됐어요. 확인 결과는 알림으로 알려 드릴게요.');
-      };
-    };
-    document.getElementById('act-close').onclick = () => document.getElementById('action-modal').classList.remove('open');
-
-    // Strip EXIF & resize via Canvas
-    async function stripExifAndResize(file, maxDim = 1200) {
-      const bmp = await createImageBitmap(file);
-      const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(bmp.width * scale);
-      c.height = Math.round(bmp.height * scale);
-      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      bmp.close();
-      return c.toDataURL('image/webp', 0.88);
-    }
-
-    function openAddModal(preselectSlot) {
-      const sel = document.getElementById('f-slot');
-      const free = SLOTS.filter(s => !cards.some(c => c.slotId === s.id));
-      if (!free.length) return showToast('빈 슬롯이 없습니다!');
-      sel.innerHTML = free.map(s => `<option value="${s.id}" ${s.id === preselectSlot ? 'selected' : ''}>${s.id}</option>`).join('');
-      document.getElementById('add-modal').classList.add('open');
-    }
-    document.getElementById('btn-add').onclick = () => openAddModal();
-    document.getElementById('a-close').onclick = () => document.getElementById('add-modal').classList.remove('open');
-
-    document.getElementById('add-form').onsubmit = async (e) => {
+    wrap.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const provider = document.getElementById('f-provider').value;
-      const cert = document.getElementById('f-cert').value.trim();
-      if (provider !== 'NONE' && cert) {
-        const dup = cards.some(c => c.provider === provider && c.certNumber === cert);
-        if (dup) return showToast(`중복 차단: ${provider} #${cert} 는 이미 등록된 인증번호예요!`);
-      }
-      const fFile = document.getElementById('f-front').files[0];
-      const bFile = document.getElementById('f-back').files[0];
-      const title = document.getElementById('f-title').value.trim();
-      const frontUrl = fFile ? await stripExifAndResize(fFile) : makeCardCanvas(title, 'User Uploaded', provider === 'NONE' ? 'RAW' : provider, '#334155', '#0f172a');
-      const backUrl = bFile ? await stripExifAndResize(bFile) : makeCardCanvas(title, 'Back View', 'BACK', '#1e293b', '#0f172a', true);
-      cards.push({
-        id: 'c' + Date.now(),
-        slotId: document.getElementById('f-slot').value,
-        title,
-        provider,
-        certNumber: cert,
-        grade: provider === 'NONE' ? 'RAW' : `${provider} SLAB`,
-        verify: provider !== 'NONE' && cert ? 'slab_verified' : 'unverified',
-        status: document.getElementById('f-status').value,
-        valuation: Number(document.getElementById('f-val').value) || null,
-        asking: Number(document.getElementById('f-ask').value) || null,
-        likes: 0,
-        story: document.getElementById('f-story').value.trim(),
-        frontUrl, backUrl
-      });
-      document.getElementById('add-modal').classList.remove('open');
-      e.target.reset();
-      renderSlots();
-      showToast('EXIF 제거 후 3D 슬롯에 전시됐어요!');
-    };
+      camState.targetPos = null;
+      const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), camState.yaw);
+      camState.pos.addScaledVector(dir, -e.deltaY * 0.004);
+      camState.pos.x = Math.max(-roomW / 2 + 1.1, Math.min(roomW / 2 - 1.1, camState.pos.x));
+      camState.pos.z = Math.max(-roomD / 2 + 1.1, Math.min(roomD / 2 - 1.1, camState.pos.z));
+    }, { passive: false });
 
-    // Controls & Toggles
-    document.getElementById('btn-view').onclick = (e) => {
-      is2D = !is2D;
-      document.getElementById('grid-view').style.display = is2D ? 'block' : 'none';
-      e.target.textContent = is2D ? '3D 박물관' : '2D 갤러리';
-    };
-    document.getElementById('btn-theme').onclick = (e) => {
-      darkTheme = !darkTheme;
-      scene.background = new THREE.Color(darkTheme ? 0x0f1117 : 0xe5e7eb);
-      scene.fog = new THREE.Fog(darkTheme ? 0x0f1117 : 0xe5e7eb, 14, 34);
-      wallMat.color.setHex(darkTheme ? 0x1e2230 : 0xf3f4f6);
-      floorMat.color.setHex(darkTheme ? 0x161922 : 0xd1d5db);
-      e.target.textContent = darkTheme ? '테마: 다크' : '테마: 화이트';
-    };
-    document.getElementById('btn-lang').onclick = (e) => {
-      lang = lang === 'ko' ? 'en' : 'ko';
-      e.target.textContent = lang === 'ko' ? 'EN' : 'KO';
-      updateHeaderAndGrid();
-    };
-    document.getElementById('btn-reset').onclick = () => {
-      camera.position.set(0, 3.2, 8.5);
-      controls.target.set(0, 2.1, -1.5);
-    };
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg; el.style.display = 'block';
-      setTimeout(() => { el.style.display = 'none'; }, 2800);
+    // Mobile Virtual Joystick
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    const joyVec = { x: 0, y: 0, active: false };
+    function updateJoystick(clientX, clientY) {
+      const r = joyZone.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const maxR = 32;
+      let dx = clientX - cx, dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec.x = dx / maxR;
+      joyVec.y = dy / maxR;
     }
+    joyZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyVec.active = true;
+      camState.targetPos = null;
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (joyVec.active) updateJoystick(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', () => {
+      if (joyVec.active) {
+        joyVec.active = false;
+        joyVec.x = 0; joyVec.y = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      }
+    });
+
+    // Render Loop
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Auto Tour
+      if (isTouring && cards.length > 0) {
+        tourTimer += dt;
+        if (tourTimer > 4.2) {
+          tourTimer = 0;
+          const next = (focusedIndex + 1) % cards.length;
+          flyToCard(next);
+        }
+      }
+
+      // WASD + Joystick movement
+      let moveF = 0, moveR = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) moveF += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) moveF -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) moveR += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) moveR -= 1;
+      if (joyVec.active) { moveF -= joyVec.y; moveR += joyVec.x; }
+
+      if (moveF !== 0 || moveR !== 0) {
+        camState.targetPos = null;
+        const speed = 3.8 * dt;
+        const fwd = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), camState.yaw);
+        const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), camState.yaw);
+        camState.pos.addScaledVector(fwd, moveF * speed);
+        camState.pos.addScaledVector(right, moveR * speed);
+        camState.pos.x = Math.max(-roomW / 2 + 1.1, Math.min(roomW / 2 - 1.1, camState.pos.x));
+        camState.pos.z = Math.max(-roomD / 2 + 1.1, Math.min(roomD / 2 - 1.1, camState.pos.z));
+      }
+
+      // Smooth Fly-to Interpolation
+      if (camState.targetPos) {
+        camState.pos.lerp(camState.targetPos, 0.09);
+        const dyaw = ((camState.targetYaw - camState.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        camState.yaw += dyaw * 0.1;
+        camState.pitch += (camState.targetPitch - camState.pitch) * 0.1;
+      }
+
+      applyCamera();
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -662,13 +979,194 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    renderSlots();
-    function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
+    // --- 2D Grid ---
+    function renderGrid() {
+      const container = document.getElementById('grid-container');
+      container.innerHTML = '';
+      cards.forEach(c => {
+        const el = document.createElement('div');
+        el.className = 'card-tile';
+        const priceStr = c.ownerPrice ? `₩${new Intl.NumberFormat('ko-KR').format(c.ownerPrice)}` : '-';
+        el.innerHTML = `
+          <img src="${c.frontUrl}" alt="${c.title}" />
+          <div class="card-tile-body">
+            <div class="card-tile-title">${c.title}</div>
+            <div class="card-tile-meta"><span>${c.grade}</span><span>${priceStr}</span></div>
+          </div>`;
+        el.onclick = () => openDetail(c);
+        container.appendChild(el);
+      });
     }
-    animate();
+
+    // --- Detail Modal ---
+    function openDetail(card) {
+      selectedCard = card;
+      const t = I18N[lang];
+      document.getElementById('d-title').textContent = card.title;
+      document.getElementById('d-front-img').src = card.frontUrl;
+      document.getElementById('d-back-img').src = card.backUrl || card.frontUrl;
+      document.getElementById('d-flipper').classList.remove('flipped');
+      document.getElementById('d-likes').textContent = card.likes;
+      document.getElementById('d-grade').textContent = card.certNumber ? `${card.grade} (${card.provider} #${card.certNumber})` : card.grade;
+      document.getElementById('d-price').textContent = card.ownerPrice ? `₩${new Intl.NumberFormat('ko-KR').format(card.ownerPrice)}` : '-';
+      document.getElementById('d-status').textContent = card.status === 'OPEN_TO_OFFERS' ? t.openOffer : t.nfs;
+      document.getElementById('d-story').textContent = card.story || '-';
+
+      const badges = document.getElementById('d-badges');
+      badges.innerHTML = `
+        <span class="badge ${card.certNumber ? 'ok' : 'warn'}">${card.certNumber ? t.verified : t.unverified}</span>
+        <span class="badge">${card.provider}</span>`;
+      document.getElementById('d-offer-box').style.display = 'none';
+      document.getElementById('d-report-box').style.display = 'none';
+      document.getElementById('detail-modal').classList.add('open');
+    }
+
+    document.getElementById('d-close').onclick = () => document.getElementById('detail-modal').classList.remove('open');
+    document.getElementById('d-flipper').onclick = () => document.getElementById('d-flipper').classList.toggle('flipped');
+    document.getElementById('d-flip-btn').onclick = () => document.getElementById('d-flipper').classList.toggle('flipped');
+    document.getElementById('d-like-btn').onclick = () => {
+      if (!selectedCard) return;
+      selectedCard.likes += 1;
+      document.getElementById('d-likes').textContent = selectedCard.likes;
+    };
+    document.getElementById('d-offer-toggle').onclick = () => {
+      const b = document.getElementById('d-offer-box');
+      b.style.display = b.style.display === 'none' ? 'block' : 'none';
+    };
+    document.getElementById('d-report-toggle').onclick = () => {
+      const b = document.getElementById('d-report-box');
+      b.style.display = b.style.display === 'none' ? 'block' : 'none';
+    };
+    document.getElementById('offer-submit').onclick = () => {
+      showToast(I18N[lang].savedOffer);
+      document.getElementById('d-offer-box').style.display = 'none';
+    };
+    document.getElementById('report-submit').onclick = () => {
+      showToast(I18N[lang].savedReport);
+      document.getElementById('d-report-box').style.display = 'none';
+    };
+
+    // --- Add Card Modal ---
+    document.getElementById('btn-add').onclick = () => document.getElementById('add-modal').classList.add('open');
+    document.getElementById('a-close').onclick = () => document.getElementById('add-modal').classList.remove('open');
+    document.getElementById('a-submit').onclick = async () => {
+      const name = document.getElementById('a-name').value.trim();
+      if (!name) return;
+      const provider = document.getElementById('a-provider').value;
+
+      const certNumber = document.getElementById('a-cert').value.trim();
+      if (certNumber && cards.some(c => c.provider === provider && c.certNumber === certNumber)) {
+        showToast(I18N[lang].dupCert);
+        return;
+      }
+      const frontFile = document.getElementById('a-front').files[0];
+      const backFile = document.getElementById('a-back').files[0];
+      const frontUrl = frontFile ? await processImageFile(frontFile) : makeCardGraphic(name, provider, '#2563eb', document.getElementById('a-grade').value || provider);
+      const backUrl = backFile ? await processImageFile(backFile) : makeCardGraphic(name, 'BACK', '#1e293b', provider, true);
+
+      const usedSlots = new Set(cards.map(c => c.slot));
+      let nextSlot = 0;
+      while (usedSlots.has(nextSlot) && nextSlot < 12) nextSlot++;
+      if (nextSlot >= 12) return;
+
+      const priceVal = Number(document.getElementById('a-price').value);
+      const newCard = {
+        id: 'c' + Date.now(), slot: nextSlot, title: name,
+        provider, certNumber: certNumber || null,
+        grade: document.getElementById('a-grade').value.trim() || provider,
+        ownerPrice: priceVal > 0 ? priceVal : null,
+        status: document.getElementById('a-status').value,
+        likes: 0,
+        story: document.getElementById('a-story').value.trim(),
+        frontUrl, backUrl
+      };
+      cards.push(newCard);
+      buildSlots();
+      renderGrid();
+      updateStats();
+      document.getElementById('add-modal').classList.remove('open');
+      showToast(I18N[lang].added);
+      flyToCard(cards.length - 1);
+    };
+
+    // --- Focus & Tour Controls ---
+    document.getElementById('btn-prev-card').onclick = () => flyToCard((focusedIndex - 1 + cards.length) % cards.length);
+    document.getElementById('btn-next-card').onclick = () => flyToCard((focusedIndex + 1) % cards.length);
+    document.getElementById('btn-open-detail').onclick = () => { if (focusedIndex >= 0) openDetail(cards[focusedIndex]); };
+    document.getElementById('btn-exit-focus').onclick = resetCamera;
+    document.getElementById('btn-reset').onclick = resetCamera;
+    document.getElementById('btn-tour').onclick = () => {
+      isTouring = !isTouring;
+      tourTimer = 0;
+      document.getElementById('btn-tour').textContent = isTouring ? I18N[lang].tourStop : I18N[lang].tourStart;
+      if (isTouring) flyToCard(focusedIndex < 0 ? 0 : (focusedIndex + 1) % cards.length);
+    };
+
+    // --- View / Theme / Lang Toggles ---
+    document.getElementById('btn-view').onclick = () => {
+      is2D = !is2D;
+      document.getElementById('grid-view').classList.toggle('active', is2D);
+      document.getElementById('btn-view').textContent = is2D ? I18N[lang].view3d : I18N[lang].view2d;
+      renderGrid();
+    };
+
+    function applyTheme() {
+      document.body.classList.toggle('theme-dark', isDark);
+      scene.background.setHex(isDark ? 0x0b0d12 : 0xf2f0eb);
+      scene.fog.color.setHex(isDark ? 0x0b0d12 : 0xf2f0eb);
+      wallMat.color.setHex(isDark ? 0x141822 : 0xf7f6f2);
+      floorMat.color.setHex(isDark ? 0x0d1017 : 0xe7e4dd);
+      ceilingMat.color.setHex(isDark ? 0x0f131c : 0xfbfaf7);
+      skylightMat.color.setHex(isDark ? 0x1e2538 : 0xffffff);
+      trimMat.color.setHex(isDark ? 0x262c3f : 0xd1d5db);
+      pedMat.color.setHex(isDark ? 0x1b2030 : 0xefede8);
+      hemiLight.intensity = isDark ? 0.65 : 1.15;
+      skylightDir.intensity = isDark ? 0.5 : 0.95;
+      fillLight.intensity = isDark ? 1.1 : 0.8;
+      buildSlots();
+      document.getElementById('btn-theme').textContent = isDark ? I18N[lang].themeDark : I18N[lang].themeWhite;
+    }
+
+    document.getElementById('btn-theme').onclick = () => {
+      isDark = !isDark;
+      applyTheme();
+    };
+
+    function applyLang() {
+      const t = I18N[lang];
+      document.getElementById('btn-add').textContent = t.addBtn;
+      document.getElementById('btn-view').textContent = is2D ? t.view3d : t.view2d;
+      document.getElementById('btn-theme').textContent = isDark ? t.themeDark : t.themeWhite;
+      document.getElementById('btn-reset').textContent = t.reset;
+      document.getElementById('btn-tour').textContent = isTouring ? t.tourStop : t.tourStart;
+      document.getElementById('btn-walk-hint').textContent = t.walkHint;
+      document.getElementById('btn-prev-card').textContent = t.prev;
+      document.getElementById('btn-next-card').textContent = t.next;
+      document.getElementById('btn-open-detail').textContent = t.openDetail;
+      document.getElementById('btn-exit-focus').textContent = t.exitFocus;
+      document.getElementById('btn-lang').textContent = lang === 'ko' ? 'EN' : 'KO';
+      document.getElementById('banner-notice').textContent = t.bannerNotice;
+      document.getElementById('banner-controls').textContent = t.bannerControls;
+      document.getElementById('grid-disclaimer').textContent = t.gridDisclaimer;
+      document.getElementById('d-close').textContent = t.close;
+      document.getElementById('d-flip-btn').textContent = t.flip;
+      document.getElementById('lbl-grade').textContent = t.grade;
+      document.getElementById('lbl-owner-price').textContent = t.ownerPrice;
+      document.getElementById('lbl-status').textContent = t.status;
+      document.getElementById('d-price-disclaimer').textContent = t.disclaimerFull;
+      document.getElementById('d-offer-toggle').textContent = t.offerBtn;
+      document.getElementById('d-report-toggle').textContent = t.reportBtn;
+      updateStats();
+    }
+
+    document.getElementById('btn-lang').onclick = () => {
+      lang = lang === 'ko' ? 'en' : 'ko';
+      applyLang();
+    };
+
+    applyLang();
+    renderGrid();
   </script>
 </body>
 </html>
+
